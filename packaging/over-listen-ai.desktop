@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Over Listen AI
+Comment=Abre Listen AI y Overlay
+Exec=/usr/bin/over-listen-ai
+TryExec=/usr/bin/over-listen-ai
+Icon=audio-speakers
+Terminal=false
+Categories=Utility;

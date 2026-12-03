@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+
+root=$(dirname -- "$(readlink -f -- "$0")")
+exec /usr/bin/python3 -IB -c 'import sys
+from pathlib import Path
+
+root = Path(sys.argv.pop(1))
+sys.path[:0] = [str(root), str(root / "python")]
+from listen_ai.cli import main
+
+raise SystemExit(main())' "$root" "$@"

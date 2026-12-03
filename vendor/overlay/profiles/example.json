@@ -1,0 +1,5 @@
+{"version":1,"nodes":[
+  {"type":"pattern","name":"fondo","target":"#1e1e1e","z":0,"opacity":1,"enabled":true,"x":null,"y":null,"w":0,"h":0},
+  {"type":"window","name":"ventana","target":"class:ventana","z":1,"opacity":1,"enabled":true,"x":null,"y":null,"w":0,"h":0},
+  {"type":"text","name":"notas","target":"Notas\nSolo la ventana de la lista se compone","z":2,"opacity":0.9,"enabled":true,"x":24,"y":24,"w":0,"h":0,"color":"#ffffff","background":"#00000099","font":"Sans-20"}
+]}
