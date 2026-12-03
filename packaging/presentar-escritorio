@@ -1,0 +1,48 @@
+#!/bin/bash
+# Runs with its own X display, D-Bus session and configuration directory.
+set -euo pipefail
+work=$1
+geometry=$2
+shift 2
+for group in org/cinnamon org/nemo org/gnome/desktop/interface org/gnome/desktop/background; do
+    dconf load "/$group/" <"$work/${group//\//_}.ini"
+done
+for agent in nm polkit ssh; do
+    gsettings set org.cinnamon "enable-$agent-agent" false
+done
+if [[ -s $work/fondo.png ]]; then
+    uri=$(/usr/bin/python3 -Ic 'import pathlib,sys; print(pathlib.Path(sys.argv[1]).as_uri())' "$work/fondo.png")
+    gsettings set org.cinnamon.desktop.background.slideshow slideshow-enabled false
+    gsettings set org.cinnamon.desktop.background picture-uri "$uri"
+    gsettings set org.cinnamon.desktop.background picture-options scaled
+    gsettings set org.cinnamon.desktop.background picture-opacity 100
+fi
+pids=()
+cleanup() {
+    for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null || :; done
+    wait 2>/dev/null || :
+}
+trap cleanup EXIT
+trap 'exit 143' TERM HUP
+LIBGL_ALWAYS_SOFTWARE=1 cinnamon --x11 --sm-disable &
+shell_pid=$!
+pids+=("$shell_pid")
+for (( attempt=0; attempt<200; attempt++ )); do
+    if gdbus call --session --dest org.Cinnamon --object-path /org/Cinnamon \
+        --method org.freedesktop.DBus.Peer.Ping >/dev/null 2>&1; then break; fi
+    kill -0 "$shell_pid"
+    sleep .05
+done
+gdbus call --session --dest org.Cinnamon --object-path /org/Cinnamon --method org.freedesktop.DBus.Peer.Ping >/dev/null
+csd-background &
+pids+=("$!")
+csd-xsettings &
+pids+=("$!")
+nemo-desktop &
+pids+=("$!")
+xrandr --output default --mode "$geometry"
+if [[ -s $work/fondo.png ]]; then
+    /usr/bin/python3 -IB "$(dirname -- "$0")/presentar-fondo.py" --apply "$work/fondo.png"
+fi
+touch "$work/ready"
+wait "$shell_pid"

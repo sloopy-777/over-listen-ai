@@ -45,9 +45,10 @@ if ! grep -Fxq 'GROQ_API_KEY=' "$root/vendor/listen-ai/listen_ai/config.py" ||
     exit 1
 fi
 install -m644 "$root"/vendor/listen-ai/listen_ai/*.py "$app/listen_ai"
-install -m755 "$root/packaging/listen-ai" "$root/packaging/over-listen-ai" "$app"
+install -m755 "$root/packaging/listen-ai" "$root/packaging/over-listen-ai" "$root/packaging/presentar" "$root/packaging/presentar-escritorio" "$app"
+install -m644 "$root/packaging/presentar-menu.py" "$root/packaging/presentar-fondo.py" "$app"
 ln -s ../lib/over-listen-ai/over-listen-ai "$stage/usr/bin/over-listen-ai"
-install -m644 "$root/packaging/over-listen-ai.desktop" "$stage/usr/share/applications"
+install -m644 "$root/packaging/over-listen-ai.desktop" "$root/packaging/over-listen-ai-presentar.desktop" "$stage/usr/share/applications"
 
 if /usr/bin/python3 -Im pip --version >/dev/null 2>&1; then
     /usr/bin/python3 -Im pip --disable-pip-version-check install --only-binary=:all: \
@@ -89,7 +90,7 @@ Priority: optional
 Architecture: $arch
 Maintainer: Over Listen AI
 Installed-Size: $(du -sk "$stage" | cut -f1)
-Depends: $shlibs, python3 (>= $python_version~), python3 (<< $next_python), python3-pyqt6, qt6-qpa-plugins, pulseaudio-utils, xvfb, xserver-xephyr, x11-utils, dbus-daemon, fonts-dejavu-core
+Depends: $shlibs, python3 (>= $python_version~), python3 (<< $next_python), python3-pyqt6, qt6-qpa-plugins, pulseaudio-utils, xvfb, xserver-xephyr, x11-utils, x11-xserver-utils, dbus-daemon, fonts-dejavu-core, cinnamon, cinnamon-settings-daemon, nemo, dconf-cli, python3-xlib, python3-pil
 Recommends: nano
 Description: Listen AI y Overlay en un solo lanzador de escritorio
  Abre el asistente de audio Listen AI y el compositor de salida virtual Overlay.

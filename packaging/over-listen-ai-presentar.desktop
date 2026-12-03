@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Over Listen AI · Presentar
+Comment=Presentar un escritorio Cinnamon con Meet
+Exec=/usr/bin/over-listen-ai presentar
+TryExec=/usr/bin/google-chrome
+Icon=video-display
+Terminal=false
+Categories=Utility;

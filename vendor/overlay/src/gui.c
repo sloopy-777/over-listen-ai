@@ -6,6 +6,7 @@
 #define _GNU_SOURCE
 #include <errno.h>
 #include <gtk/gtk.h>
+#include <locale.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -31,6 +32,7 @@ static struct {
     int populating;
 
     GtkWidget *win, *view, *status, *type_combo, *target_combo, *props_box, *props_title;
+    GtkWidget *node_stack;
     GtkListStore *store;
     GPtrArray *prop_entries; /* GtkEntry*, name in object data "prop" */
 } G = { .fd = -1, .ev_fd = -1, .selected_id = -1 };
@@ -306,6 +308,8 @@ static void refresh(void)
     GtkTreeIter sel_it;
     int have_sel = 0;
     const jval *arr = json_get(G.nodes, "nodes");
+    if (arr && arr->type == J_ARR)
+        gtk_stack_set_visible_child_name(GTK_STACK(G.node_stack), arr->child ? "nodes" : "empty");
     for (const jval *n = arr ? arr->child : NULL; n; n = n->next) {
         GtkTreeIter it;
         const char *name = json_str(n, "name", "");
@@ -474,6 +478,27 @@ static void on_remove(GtkButton *btn, gpointer data)
     refresh();
 }
 
+static void transfer_profile(const char *path, gboolean save)
+{
+    jbuf b;
+    jb_init(&b);
+    jb_obj_open(&b);
+    jb_str(&b, "op", save ? "save" : "load");
+    jb_str(&b, "path", path);
+    jb_obj_close(&b);
+    jval *r = call(b.p);
+    if (r) set_status("%s %s", save ? "guardado" : "cargado", path);
+    json_free(r);
+    jb_free(&b);
+    refresh();
+}
+
+static void on_example(GtkButton *btn, gpointer data)
+{
+    (void)btn;
+    transfer_profile(data, FALSE);
+}
+
 static void on_file(GtkButton *btn, gpointer data)
 {
     (void)btn;
@@ -485,18 +510,8 @@ static void on_file(GtkButton *btn, gpointer data)
     if (save) gtk_file_chooser_set_do_overwrite_confirmation(GTK_FILE_CHOOSER(dlg), TRUE);
     if (gtk_dialog_run(GTK_DIALOG(dlg)) == GTK_RESPONSE_ACCEPT) {
         char *path = gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(dlg));
-        jbuf b;
-        jb_init(&b);
-        jb_obj_open(&b);
-        jb_str(&b, "op", save ? "save" : "load");
-        jb_str(&b, "path", path);
-        jb_obj_close(&b);
-        jval *r = call(b.p);
-        if (r) set_status("%s %s", save ? "guardado" : "cargado", path);
-        json_free(r);
-        jb_free(&b);
+        if (path) transfer_profile(path, save);
         g_free(path);
-        refresh();
     }
     gtk_widget_destroy(dlg);
 }
@@ -539,6 +554,7 @@ static void build_ui(void)
 
     /* left: node list */
     GtkWidget *left = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
+    GtkWidget *list = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
     G.store = gtk_list_store_new(N_COLS, G_TYPE_BOOLEAN, G_TYPE_INT, G_TYPE_INT, G_TYPE_STRING, G_TYPE_STRING, G_TYPE_STRING);
     G.view = gtk_tree_view_new_with_model(GTK_TREE_MODEL(G.store));
     gtk_tree_view_set_reorderable(GTK_TREE_VIEW(G.view), TRUE);
@@ -559,8 +575,31 @@ static void build_ui(void)
     GtkWidget *hint = gtk_label_new("La primera fila queda al fondo. Arrastra filas para reordenar.");
     gtk_label_set_xalign(GTK_LABEL(hint), 0);
     gtk_widget_set_sensitive(hint, FALSE);
-    gtk_box_pack_start(GTK_BOX(left), hint, FALSE, FALSE, 0);
-    gtk_box_pack_start(GTK_BOX(left), scroll, TRUE, TRUE, 0);
+    gtk_box_pack_start(GTK_BOX(list), hint, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(list), scroll, TRUE, TRUE, 0);
+
+    GtkWidget *empty = gtk_box_new(GTK_ORIENTATION_VERTICAL, 12);
+    gtk_widget_set_valign(empty, GTK_ALIGN_CENTER);
+    gtk_container_set_border_width(GTK_CONTAINER(empty), 12);
+    GtkWidget *guide = gtk_label_new(
+        "«virtual output» muestra la composición y queda negra mientras no tenga fuentes.\n\n"
+        "Para probar una fuente, elige «pattern», escribe «bars» y pulsa «Añadir». "
+        "Usa «Cargar perfil…» para abrir un perfil guardado.");
+    gtk_label_set_xalign(GTK_LABEL(guide), 0);
+    gtk_label_set_line_wrap(GTK_LABEL(guide), TRUE);
+    gtk_label_set_max_width_chars(GTK_LABEL(guide), 52);
+    gtk_box_pack_start(GTK_BOX(empty), guide, FALSE, FALSE, 0);
+    const char *example = g_getenv("VOUT_EXAMPLE_PROFILE");
+    if (example && g_file_test(example, G_FILE_TEST_IS_REGULAR)) {
+        GtkWidget *example_button = button("Cargar ejemplo", G_CALLBACK(on_example), (gpointer)example);
+        gtk_widget_set_halign(example_button, GTK_ALIGN_START);
+        gtk_box_pack_start(GTK_BOX(empty), example_button, FALSE, FALSE, 0);
+    }
+
+    G.node_stack = gtk_stack_new();
+    gtk_stack_add_named(GTK_STACK(G.node_stack), list, "nodes");
+    gtk_stack_add_named(GTK_STACK(G.node_stack), empty, "empty");
+    gtk_box_pack_start(GTK_BOX(left), G.node_stack, TRUE, TRUE, 0);
 
     GtkWidget *addrow = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
     G.type_combo = gtk_combo_box_text_new();
@@ -614,6 +653,8 @@ int main(int argc, char **argv)
 {
     const char *path = getenv("VOUT_SOCKET");
     gtk_init(&argc, &argv);
+    /* GTK adopts the desktop locale. JSON and editable properties use a decimal point. */
+    setlocale(LC_NUMERIC, "C");
     for (int i = 1; i < argc; i++)
         if (!strcmp(argv[i], "-s") && i + 1 < argc) path = argv[++i];
     if (path) snprintf(G.sock_path, sizeof G.sock_path, "%s", path);

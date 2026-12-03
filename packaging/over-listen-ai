@@ -2,12 +2,14 @@
 set -euo pipefail
 
 root=$(dirname -- "$(readlink -f -- "$0")")
+export VOUT_EXAMPLE_PROFILE=/usr/share/doc/over-listen-ai/example.json
 
 usage() {
     cat <<'EOF'
 Uso: over-listen-ai [start [opciones de Listen AI]]
      over-listen-ai listen [comando de Listen AI]
      over-listen-ai overlay [opciones de Overlay]
+     over-listen-ai presentar [URL pública]
      over-listen-ai ctl [opciones] operación
      over-listen-ai lanzar [-d :N] orden [argumentos]
      over-listen-ai doctor [--groq]
@@ -56,6 +58,7 @@ case "${1:-start}" in
         ;;
     listen) shift; exec "$root/listen-ai" "$@" ;;
     overlay) shift; exec "$root/overlay/run.sh" "$@" ;;
+    presentar) shift; check_display; exec "$root/presentar" "$@" ;;
     ctl) shift; exec "$root/overlay/ctl" "$@" ;;
     lanzar) shift; exec "$root/overlay/lanzar.sh" "$@" ;;
     doctor)

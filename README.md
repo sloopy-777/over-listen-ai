@@ -27,10 +27,13 @@ En Mint, reproduce audio en la salida predeterminada y comprueba que el medidor 
 | `over-listen-ai listen sources` | Listar monitores de audio disponibles |
 | `over-listen-ai listen pause` / `over-listen-ai listen cancel` | Controlar la sesión de Listen AI |
 | `over-listen-ai overlay --view -g 1280x720` | Abrir solo Overlay |
+| `over-listen-ai presentar [URL]` | Abrir una sola pantalla completa con Chrome y un menú privado en Cinnamon |
 | `over-listen-ai lanzar orden argumentos` | Abrir una aplicación dentro del display virtual activo |
 | `over-listen-ai ctl -s /ruta/al/socket list` | Consultar la composición indicando el socket que imprimió Overlay |
 
 Listen AI reutiliza la configuración y el historial de una instalación previa bajo el mismo usuario. Conserva el prompt en el directorio de configuración o elígelo con `--prompt`. El empaquetado usa el nombre `over-listen-ai` para el comando y la entrada de menú. El perfil de ejemplo de Overlay está en `/usr/share/doc/over-listen-ai/example.json`.
+
+En Cinnamon (Xorg), `over-listen-ai presentar` abre un segundo proceso de Cinnamon con una sola pantalla. También puedes abrir **Over Listen AI · Presentar** desde el menú de Mint. El escritorio de presentación usa una copia de tus ajustes de Cinnamon y de tus applets, el fondo visible al iniciar, el panel, el menú de aplicaciones y el escritorio de Nemo. Requiere Google Chrome y conserva su perfil de presentación bajo `${XDG_DATA_HOME:-~/.local/share}/over-listen-ai/presentacion/control`. La URL opcional se abre en otra pestaña de ese Chrome. En Meet, elige **Presentar ahora → Toda la pantalla** y selecciona la única miniatura. Meet forma parte de esa pantalla. Las aplicaciones que abras desde el menú de ese escritorio también aparecen en la presentación. El **Menú privado**, en la esquina superior derecha de Cinnamon, abre Terminal, Navegador B y Listen AI en tu escritorio local.
 
 Para quitarlo, cierra la sesión y ejecuta `sudo apt remove over-listen-ai`. La configuración y el historial se guardan en los directorios XDG de tu usuario.
 

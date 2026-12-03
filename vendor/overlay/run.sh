@@ -112,7 +112,8 @@ if [ $# -gt 0 ]; then
 fi
 
 if [ "$gui" = 1 ] && [ -x "$bin/gui" ] && [ -n "$host_display" ]; then
-    DISPLAY=$host_display VOUT_SOCKET=$sock "$bin/gui" -s "$sock" &
+    DISPLAY=$host_display VOUT_SOCKET=$sock \
+        VOUT_EXAMPLE_PROFILE=${VOUT_EXAMPLE_PROFILE:-$here/profiles/example.json} "$bin/gui" -s "$sock" &
     gpid=$!
     wait "$gpid" || true
     gpid=
